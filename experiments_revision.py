@@ -298,7 +298,7 @@ BUDGET_H = 20.0       # hours / entity / month
 
 
 def incentive_run(seed, pricing=Pricing(), mit=Mitigation(), months=12, P=3000,
-                  demand=0.3, score_params=CONTRACT):
+                  demand=0.3, score_params=CONTRACT, sold_share=0.30):
     rng = np.random.default_rng(seed)
     days = months * 30 + 360
     market = make_market("stable", rng, days=days)
@@ -306,7 +306,7 @@ def incentive_run(seed, pricing=Pricing(), mit=Mitigation(), months=12, P=3000,
     R = market.shape[0]
     region = rng.integers(0, R, size=P)
     v0 = rng.lognormal(12.6, 0.4, size=P)
-    sold = rng.random(P) < 0.30
+    sold = rng.random(P) < sold_share
     sale_day = rng.uniform(0, days, size=P).astype(int)
     sale_noise = np.exp(rng.normal(0, 0.03, size=P))
 
@@ -332,7 +332,7 @@ def incentive_run(seed, pricing=Pricing(), mit=Mitigation(), months=12, P=3000,
     prop_rewards = {p: [] for p in range(P)}
     ring_targets = rng.choice(P, size=200, replace=False)
 
-    def truth(p, t): return v0[p] * market[region[p], int(min(t, days))]
+    def truth(p, t): return v0[p] * market[region[p], int(max(0, min(t, days)))]   # inspections before day 0 use day 0
 
     def reference(p, t):
         ch = chains[p]
@@ -477,6 +477,16 @@ def experiment_incentives():
               f"redund x{r['redundant']['tph_ratio_to_honest']['mean']:.2f} "
               f"sybil x{r['sybil']['tph_ratio_to_honest']['mean']:.2f} "
               f"collud x{r['colluder']['tph_ratio_to_honest']['mean']:.2f}")
+    return res
+
+
+def experiment_settlement_sensitivity():
+    """Combined mitigations for different shares of parcels with an observed sale."""
+    res = {}
+    for mname in ("M_all", "M_all_adaptive_copier"):
+        for sh in (0.0, 0.05, 0.30, 0.60, 1.0):
+            runs = [incentive_run(s, mit=MITIGATIONS[mname], sold_share=sh) for s in SEEDS[:3]]
+            res[f"{mname}/sold={sh}"] = agg(runs); print("  settlement", mname, sh, round(res[f"{mname}/sold={sh}"]["redundant"]["tph_ratio_to_honest"]["mean"], 2))
     return res
 
 
@@ -695,15 +705,16 @@ def figures(R):
 if __name__ == "__main__":
     import sys
     t0 = time.time()
-    stages = sys.argv[1:] or ["scoring", "scoring_sensitivity", "incentives", "pricing_sensitivity", "models"]
+    stages = sys.argv[1:] or ["scoring", "scoring_sensitivity", "incentives", "pricing_sensitivity", "settlement_sensitivity", "models"]
     R = json.loads(OUT.read_text()) if OUT.exists() and sys.argv[1:] else {}
     fns = {"scoring": experiment_scoring, "scoring_sensitivity": experiment_scoring_sensitivity,
            "incentives": experiment_incentives, "pricing_sensitivity": experiment_pricing_sensitivity,
+           "settlement_sensitivity": experiment_settlement_sensitivity,
            "models": experiment_models}
     for st in stages:
         if st == "figures": continue
         print(f"=== {st} ==="); R[st] = fns[st]()
     R["meta"] = {"seeds": SEEDS, "last_run_stages": stages, "last_runtime_s": time.time() - t0}
     OUT.write_text(json.dumps(R, indent=1))
-    figures(R)
+    if {"scoring", "scoring_sensitivity", "incentives", "models"} <= set(R): figures(R)   # needs all main stages
     print(f"done in {time.time()-t0:.0f}s")

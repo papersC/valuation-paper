@@ -1,0 +1,7 @@
+[INFO]  snarkJS: Curve: bn-128
+[INFO]  snarkJS: # of Wires: 722
+[INFO]  snarkJS: # of Constraints: 721
+[INFO]  snarkJS: # of Private Inputs: 2
+[INFO]  snarkJS: # of Public Inputs: 4
+[INFO]  snarkJS: # of Labels: 984
+[INFO]  snarkJS: # of Outputs: 0

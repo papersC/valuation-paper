@@ -1,0 +1,13 @@
+{
+ "same_state_root_on_all_validators": true,
+ "proof_value": "45000000",
+ "altered_proof_differs": true,
+ "altered_value_verifies": false,
+ "blocks_per_s": {
+  "all4": 1,
+  "three": 0.525,
+  "two": 0
+ },
+ "commit_with_three": true,
+ "survivors_agree": true
+}

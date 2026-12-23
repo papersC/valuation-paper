@@ -1,0 +1,76 @@
+{
+  "network": "hardhat",
+  "deployment": {
+    "VDLAccessControl": {
+      "gas": 1518452,
+      "bytes": 6790
+    },
+    "VDLIncentiveToken": {
+      "gas": 674302,
+      "bytes": 2878
+    },
+    "ValuationDataLedger": {
+      "gas": 2375411,
+      "bytes": 10637
+    },
+    "VDLGovernance": {
+      "gas": 1545737,
+      "bytes": 6914
+    },
+    "Groth16Verifier": {
+      "gas": 410998,
+      "bytes": 1656
+    },
+    "ValuationRangeRegistry": {
+      "gas": 593108,
+      "bytes": 2482
+    }
+  },
+  "calls": {
+    "certifyAppraiser": 45180,
+    "registerParticipant": 184046,
+    "registerProperty": 226638,
+    "validateAndCommit_first": 389014,
+    "validateAndCommit_prior1": 369756,
+    "validateAndCommit_prior2": 341080,
+    "validateAndCommit_prior3": 351208,
+    "validateAndCommit_prior4": 352409,
+    "validateAndCommit_prior5": 358203,
+    "validateAndCommit_prior6": 370406,
+    "validateAndCommit_prior7": 371876,
+    "validateAndCommit_prior8": 379747,
+    "validateAndCommit_prior9": 392687,
+    "validateAndCommit_prior10": 395764,
+    "validateAndCommit_prior11": 404141,
+    "validateAndCommit_prior12": 419146,
+    "validateAndCommit_prior13": 422503,
+    "validateAndCommit_prior14": 432714,
+    "validateAndCommit_prior15": 445481,
+    "validateAndCommit_prior16": 450662,
+    "validateAndCommit_prior17": 461864,
+    "validateAndCommit_prior18": 476455,
+    "validateAndCommit_prior19": 482613,
+    "validateAndCommit_prior20": 496085,
+    "setAccessPolicy": 173813,
+    "mint": 60198,
+    "grantAccess": 129377,
+    "checkAccess": 71871,
+    "transfer": 51560,
+    "anchorAIPrediction": 208460,
+    "addBoardMember": 273593,
+    "createProposal": 222274,
+    "castVote": 82468,
+    "finalizeProposal": 54119,
+    "attestRange": 602310,
+    "verifyProof_estimate": 235486
+  },
+  "prover_ms": {
+    "n": 30,
+    "median": 184.58568599999944,
+    "min": 156.36915000000045,
+    "max": 229.42242999999962
+  },
+  "proof_bytes": 256,
+  "core_deploy_gas": 6113902,
+  "core_bytes": 27219
+}

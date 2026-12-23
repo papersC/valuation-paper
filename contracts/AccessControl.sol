@@ -36,7 +36,7 @@ contract VDLAccessControl {
     //                        STATE VARIABLES
     // ============================================================
 
-    address public admin;
+    address public immutable admin;
     mapping(address => Participant) public participants;
     mapping(uint256 => AccessPolicy) public policies;
     mapping(address => mapping(uint256 => bool)) public accessLog;

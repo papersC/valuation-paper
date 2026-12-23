@@ -17,7 +17,7 @@ contract VDLIncentiveToken {
     uint8 public constant decimals = 18;
 
     uint256 public totalSupply;
-    address public admin;
+    address public immutable admin;
     address public vdlContract; // Only the VDL core contract can mint
 
     mapping(address => uint256) public balanceOf;
@@ -35,6 +35,7 @@ contract VDLIncentiveToken {
     event Transfer(address indexed from, address indexed to, uint256 value);
     event Approval(address indexed owner, address indexed spender, uint256 value);
     event Mint(address indexed to, uint256 amount);
+    event VDLContractSet(address indexed vdlContract);
     event Burn(address indexed from, uint256 amount);
 
     // ============================================================
@@ -64,7 +65,9 @@ contract VDLIncentiveToken {
     // ============================================================
 
     function setVDLContract(address _vdl) external onlyAdmin {
+        require(_vdl != address(0), "Token: zero address");
         vdlContract = _vdl;
+        emit VDLContractSet(_vdl);
     }
 
     // ============================================================
