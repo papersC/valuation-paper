@@ -1,0 +1,162 @@
+'npx hardhat clean' running (wd: /home/claude/work/newrepo)
+'npx hardhat clean --global' running (wd: /home/claude/work/newrepo)
+'npx hardhat compile --force' running (wd: /home/claude/work/newrepo)
+
+Detector: incorrect-equality
+VDLAccessControl.checkAccess(address,uint256) (contracts/AccessControl.sol#142-204) uses a dangerous strict equality:
+	- p.role == Role.REGULATOR (contracts/AccessControl.sol#152)
+VDLAccessControl.checkAccess(address,uint256) (contracts/AccessControl.sol#142-204) uses a dangerous strict equality:
+	- policy.allowedRoles[i] == p.role (contracts/AccessControl.sol#170)
+VDLAccessControl.checkAccess(address,uint256) (contracts/AccessControl.sol#142-204) uses a dangerous strict equality:
+	- keccak256(bytes)(bytes(policy.allowedJurisdictions[i_scope_0])) == keccak256(bytes)(bytes(p.authorizedJurisdictions[j])) (contracts/AccessControl.sol#186-187)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#dangerous-strict-equalities
+
+Detector: unused-return
+VDLGovernance._setWeight(address,uint256) (contracts/GovernanceContract.sol#219-228) ignores return value by _weightHistory[_member].push(key,uint224(_newWeight)) (contracts/GovernanceContract.sol#225)
+VDLGovernance._setWeight(address,uint256) (contracts/GovernanceContract.sol#219-228) ignores return value by _totalWeightHistory.push(key,uint224(totalVotingWeight)) (contracts/GovernanceContract.sol#226)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#unused-return
+
+Detector: timestamp
+VDLAccessControl.registerParticipant(address,VDLAccessControl.Role,string,string[]) (contracts/AccessControl.sol#76-95) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(! participants[_account].isActive,ABAC: already registered) (contracts/AccessControl.sol#82)
+VDLAccessControl.updateRole(address,VDLAccessControl.Role) (contracts/AccessControl.sol#102-105) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(participants[_account].isActive,ABAC: not active) (contracts/AccessControl.sol#103)
+VDLAccessControl.addJurisdiction(address,string) (contracts/AccessControl.sol#107-110) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(participants[_account].isActive,ABAC: not active) (contracts/AccessControl.sol#108)
+VDLAccessControl.checkAccess(address,uint256) (contracts/AccessControl.sol#142-204) uses timestamp for comparisons
+	Dangerous comparisons:
+	- p.role == Role.REGULATOR (contracts/AccessControl.sol#152)
+	- policy.allowedRoles[i] == p.role (contracts/AccessControl.sol#170)
+	- j < p.authorizedJurisdictions.length (contracts/AccessControl.sol#185)
+	- keccak256(bytes)(bytes(policy.allowedJurisdictions[i_scope_0])) == keccak256(bytes)(bytes(p.authorizedJurisdictions[j])) (contracts/AccessControl.sol#186-187)
+VDLGovernance.addBoardMember(address,uint256,string) (contracts/GovernanceContract.sol#107-127) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(! boardMembers[_member].isActive,Gov: already a member) (contracts/GovernanceContract.sol#114)
+VDLGovernance.removeBoardMember(address) (contracts/GovernanceContract.sol#129-135) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(boardMembers[_member].isActive,Gov: not active) (contracts/GovernanceContract.sol#130)
+VDLGovernance.updateVotingWeight(address,uint256) (contracts/GovernanceContract.sol#137-141) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(boardMembers[_member].isActive,Gov: not active) (contracts/GovernanceContract.sol#138)
+VDLGovernance.castVote(uint256,bool) (contracts/GovernanceContract.sol#177-194) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(proposal.status == ProposalStatus.ACTIVE,Gov: not active) (contracts/GovernanceContract.sol#179)
+	- require(bool,string)(block.timestamp <= proposal.votingDeadline,Gov: voting ended) (contracts/GovernanceContract.sol#180)
+VDLGovernance.finalizeProposal(uint256) (contracts/GovernanceContract.sol#196-212) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(proposal.status == ProposalStatus.ACTIVE,Gov: not active) (contracts/GovernanceContract.sol#198)
+	- require(bool,string)(block.timestamp > proposal.votingDeadline,Gov: voting ongoing) (contracts/GovernanceContract.sol#199)
+ValuationDataLedger.registerProperty(string,string,int256,int256) (contracts/ValuationDataLedger.sol#150-173) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(! properties[propertyId].exists,VDL: property already registered) (contracts/ValuationDataLedger.sol#157)
+ValuationDataLedger.validateAndCommit(bytes32,uint256,uint8,uint256,string) (contracts/ValuationDataLedger.sol#183-233) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(properties[_propertyId].exists,VDL: property not registered) (contracts/ValuationDataLedger.sol#190)
+	- require(bool,string)(_inspectionDate <= block.timestamp,VDL: future inspection date) (contracts/ValuationDataLedger.sol#194)
+ValuationDataLedger.grantAccess(uint256) (contracts/ValuationDataLedger.sol#243-264) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(valuationRecords[_recordId].exists,VDL: record not found) (contracts/ValuationDataLedger.sol#244)
+	- require(bool,string)(incentiveToken.transferFrom(msg.sender,contributor,cost),VDL: token transfer failed) (contracts/ValuationDataLedger.sol#257-260)
+ValuationDataLedger.anchorAIPrediction(bytes32,uint256,uint256,uint256,string,uint256[]) (contracts/ValuationDataLedger.sol#274-302) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(properties[_propertyId].exists,VDL: property not registered) (contracts/ValuationDataLedger.sol#282)
+ValuationDataLedger._calculateQualityScore(bytes32,uint256,uint8,uint256) (contracts/ValuationDataLedger.sol#358-411) uses timestamp for comparisons
+	Dangerous comparisons:
+	- block.timestamp - _inspectionDate < 2592000 (contracts/ValuationDataLedger.sol#367)
+	- block.timestamp - _inspectionDate < 7776000 (contracts/ValuationDataLedger.sol#369)
+	- valuationRecords[priorIds[i]].valuationApproach != _valuationApproach (contracts/ValuationDataLedger.sol#378)
+ValuationDataLedger._calculateAccessCost(uint256) (contracts/ValuationDataLedger.sol#431-445) uses timestamp for comparisons
+	Dangerous comparisons:
+	- age < 2592000 (contracts/ValuationDataLedger.sol#437)
+	- age < 7776000 (contracts/ValuationDataLedger.sol#439)
+	- record.qualityScore > 85 (contracts/ValuationDataLedger.sol#442)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#block-timestamp
+
+Detector: naming-convention
+Parameter VDLAccessControl.registerParticipant(address,VDLAccessControl.Role,string,string[])._account (contracts/AccessControl.sol#77) is not in mixedCase
+Parameter VDLAccessControl.registerParticipant(address,VDLAccessControl.Role,string,string[])._role (contracts/AccessControl.sol#78) is not in mixedCase
+Parameter VDLAccessControl.registerParticipant(address,VDLAccessControl.Role,string,string[])._organization (contracts/AccessControl.sol#79) is not in mixedCase
+Parameter VDLAccessControl.registerParticipant(address,VDLAccessControl.Role,string,string[])._jurisdictions (contracts/AccessControl.sol#80) is not in mixedCase
+Parameter VDLAccessControl.deactivateParticipant(address)._account (contracts/AccessControl.sol#97) is not in mixedCase
+Parameter VDLAccessControl.updateRole(address,VDLAccessControl.Role)._account (contracts/AccessControl.sol#102) is not in mixedCase
+Parameter VDLAccessControl.updateRole(address,VDLAccessControl.Role)._role (contracts/AccessControl.sol#102) is not in mixedCase
+Parameter VDLAccessControl.addJurisdiction(address,string)._account (contracts/AccessControl.sol#107) is not in mixedCase
+Parameter VDLAccessControl.addJurisdiction(address,string)._jurisdiction (contracts/AccessControl.sol#107) is not in mixedCase
+Parameter VDLAccessControl.setAccessPolicy(uint256,VDLAccessControl.SensitivityLevel,VDLAccessControl.Role[],string[],bool)._recordId (contracts/AccessControl.sol#117) is not in mixedCase
+Parameter VDLAccessControl.setAccessPolicy(uint256,VDLAccessControl.SensitivityLevel,VDLAccessControl.Role[],string[],bool)._sensitivity (contracts/AccessControl.sol#118) is not in mixedCase
+Parameter VDLAccessControl.setAccessPolicy(uint256,VDLAccessControl.SensitivityLevel,VDLAccessControl.Role[],string[],bool)._allowedRoles (contracts/AccessControl.sol#119) is not in mixedCase
+Parameter VDLAccessControl.setAccessPolicy(uint256,VDLAccessControl.SensitivityLevel,VDLAccessControl.Role[],string[],bool)._allowedJurisdictions (contracts/AccessControl.sol#120) is not in mixedCase
+Parameter VDLAccessControl.setAccessPolicy(uint256,VDLAccessControl.SensitivityLevel,VDLAccessControl.Role[],string[],bool)._requiresToken (contracts/AccessControl.sol#121) is not in mixedCase
+Parameter VDLAccessControl.checkAccess(address,uint256)._requester (contracts/AccessControl.sol#142) is not in mixedCase
+Parameter VDLAccessControl.checkAccess(address,uint256)._recordId (contracts/AccessControl.sol#142) is not in mixedCase
+Parameter VDLAccessControl.getParticipantRole(address)._account (contracts/AccessControl.sol#210) is not in mixedCase
+Parameter VDLAccessControl.isParticipantActive(address)._account (contracts/AccessControl.sol#214) is not in mixedCase
+Parameter VDLAccessControl.hasAccessed(address,uint256)._account (contracts/AccessControl.sol#218) is not in mixedCase
+Parameter VDLAccessControl.hasAccessed(address,uint256)._recordId (contracts/AccessControl.sol#218) is not in mixedCase
+Parameter VDLGovernance.addBoardMember(address,uint256,string)._member (contracts/GovernanceContract.sol#108) is not in mixedCase
+Parameter VDLGovernance.addBoardMember(address,uint256,string)._weight (contracts/GovernanceContract.sol#109) is not in mixedCase
+Parameter VDLGovernance.addBoardMember(address,uint256,string)._organization (contracts/GovernanceContract.sol#110) is not in mixedCase
+Parameter VDLGovernance.removeBoardMember(address)._member (contracts/GovernanceContract.sol#129) is not in mixedCase
+Parameter VDLGovernance.updateVotingWeight(address,uint256)._member (contracts/GovernanceContract.sol#137) is not in mixedCase
+Parameter VDLGovernance.updateVotingWeight(address,uint256)._newWeight (contracts/GovernanceContract.sol#137) is not in mixedCase
+Parameter VDLGovernance.createProposal(VDLGovernance.ProposalType,string,bytes)._type (contracts/GovernanceContract.sol#148) is not in mixedCase
+Parameter VDLGovernance.createProposal(VDLGovernance.ProposalType,string,bytes)._description (contracts/GovernanceContract.sol#149) is not in mixedCase
+Parameter VDLGovernance.createProposal(VDLGovernance.ProposalType,string,bytes)._executionData (contracts/GovernanceContract.sol#150) is not in mixedCase
+Parameter VDLGovernance.castVote(uint256,bool)._proposalId (contracts/GovernanceContract.sol#177) is not in mixedCase
+Parameter VDLGovernance.castVote(uint256,bool)._support (contracts/GovernanceContract.sol#177) is not in mixedCase
+Parameter VDLGovernance.finalizeProposal(uint256)._proposalId (contracts/GovernanceContract.sol#196) is not in mixedCase
+Parameter VDLGovernance.votingWeightAt(address,uint256)._member (contracts/GovernanceContract.sol#235) is not in mixedCase
+Parameter VDLGovernance.votingWeightAt(address,uint256)._block (contracts/GovernanceContract.sol#235) is not in mixedCase
+Parameter VDLGovernance.totalVotingWeightAt(uint256)._block (contracts/GovernanceContract.sol#240) is not in mixedCase
+Parameter VDLGovernance.getProposalStatus(uint256)._proposalId (contracts/GovernanceContract.sol#244) is not in mixedCase
+Parameter VDLGovernance.getVoteResults(uint256)._proposalId (contracts/GovernanceContract.sol#248) is not in mixedCase
+Parameter VDLIncentiveToken.setVDLContract(address)._vdl (contracts/IncentiveToken.sol#67) is not in mixedCase
+Parameter VDLIncentiveToken.mint(address,uint256)._to (contracts/IncentiveToken.sol#81) is not in mixedCase
+Parameter VDLIncentiveToken.mint(address,uint256)._amount (contracts/IncentiveToken.sol#81) is not in mixedCase
+Parameter VDLIncentiveToken.burn(uint256)._amount (contracts/IncentiveToken.sol#93) is not in mixedCase
+Parameter VDLIncentiveToken.transfer(address,uint256)._to (contracts/IncentiveToken.sol#106) is not in mixedCase
+Parameter VDLIncentiveToken.transfer(address,uint256)._amount (contracts/IncentiveToken.sol#106) is not in mixedCase
+Parameter VDLIncentiveToken.approve(address,uint256)._spender (contracts/IncentiveToken.sol#114) is not in mixedCase
+Parameter VDLIncentiveToken.approve(address,uint256)._amount (contracts/IncentiveToken.sol#114) is not in mixedCase
+Parameter VDLIncentiveToken.transferFrom(address,address,uint256)._from (contracts/IncentiveToken.sol#120) is not in mixedCase
+Parameter VDLIncentiveToken.transferFrom(address,address,uint256)._to (contracts/IncentiveToken.sol#120) is not in mixedCase
+Parameter VDLIncentiveToken.transferFrom(address,address,uint256)._amount (contracts/IncentiveToken.sol#120) is not in mixedCase
+Parameter ValuationDataLedger.certifyAppraiser(address)._appraiser (contracts/ValuationDataLedger.sol#136) is not in mixedCase
+Parameter ValuationDataLedger.revokeAppraiser(address)._appraiser (contracts/ValuationDataLedger.sol#141) is not in mixedCase
+Parameter ValuationDataLedger.registerProperty(string,string,int256,int256)._parcelId (contracts/ValuationDataLedger.sol#151) is not in mixedCase
+Parameter ValuationDataLedger.registerProperty(string,string,int256,int256)._jurisdictionCode (contracts/ValuationDataLedger.sol#152) is not in mixedCase
+Parameter ValuationDataLedger.registerProperty(string,string,int256,int256)._latitude (contracts/ValuationDataLedger.sol#153) is not in mixedCase
+Parameter ValuationDataLedger.registerProperty(string,string,int256,int256)._longitude (contracts/ValuationDataLedger.sol#154) is not in mixedCase
+Parameter ValuationDataLedger.validateAndCommit(bytes32,uint256,uint8,uint256,string)._propertyId (contracts/ValuationDataLedger.sol#184) is not in mixedCase
+Parameter ValuationDataLedger.validateAndCommit(bytes32,uint256,uint8,uint256,string)._valuationAmount (contracts/ValuationDataLedger.sol#185) is not in mixedCase
+Parameter ValuationDataLedger.validateAndCommit(bytes32,uint256,uint8,uint256,string)._valuationApproach (contracts/ValuationDataLedger.sol#186) is not in mixedCase
+Parameter ValuationDataLedger.validateAndCommit(bytes32,uint256,uint8,uint256,string)._inspectionDate (contracts/ValuationDataLedger.sol#187) is not in mixedCase
+Parameter ValuationDataLedger.validateAndCommit(bytes32,uint256,uint8,uint256,string)._offChainHash (contracts/ValuationDataLedger.sol#188) is not in mixedCase
+Parameter ValuationDataLedger.grantAccess(uint256)._recordId (contracts/ValuationDataLedger.sol#243) is not in mixedCase
+Parameter ValuationDataLedger.anchorAIPrediction(bytes32,uint256,uint256,uint256,string,uint256[])._propertyId (contracts/ValuationDataLedger.sol#275) is not in mixedCase
+Parameter ValuationDataLedger.anchorAIPrediction(bytes32,uint256,uint256,uint256,string,uint256[])._estimatedValue (contracts/ValuationDataLedger.sol#276) is not in mixedCase
+Parameter ValuationDataLedger.anchorAIPrediction(bytes32,uint256,uint256,uint256,string,uint256[])._confidenceLower (contracts/ValuationDataLedger.sol#277) is not in mixedCase
+Parameter ValuationDataLedger.anchorAIPrediction(bytes32,uint256,uint256,uint256,string,uint256[])._confidenceUpper (contracts/ValuationDataLedger.sol#278) is not in mixedCase
+Parameter ValuationDataLedger.anchorAIPrediction(bytes32,uint256,uint256,uint256,string,uint256[])._modelVersion (contracts/ValuationDataLedger.sol#279) is not in mixedCase
+Parameter ValuationDataLedger.anchorAIPrediction(bytes32,uint256,uint256,uint256,string,uint256[])._inputRecordIds (contracts/ValuationDataLedger.sol#280) is not in mixedCase
+Parameter ValuationDataLedger.setJurisdictionRequirement(string,uint8)._jurisdiction (contracts/ValuationDataLedger.sol#309) is not in mixedCase
+Parameter ValuationDataLedger.setJurisdictionRequirement(string,uint8)._requiredApproach (contracts/ValuationDataLedger.sol#310) is not in mixedCase
+Parameter ValuationDataLedger.getPropertyValuationCount(bytes32)._propertyId (contracts/ValuationDataLedger.sol#321) is not in mixedCase
+Parameter ValuationDataLedger.getPropertyValuationIds(bytes32)._propertyId (contracts/ValuationDataLedger.sol#325) is not in mixedCase
+Parameter ValuationDataLedger.getMedianValuation(bytes32)._propertyId (contracts/ValuationDataLedger.sol#329) is not in mixedCase
+Parameter ValuationRangeRegistry.bounds(bytes32,uint256)._propertyId (contracts/ValuationRangeRegistry.sol#54) is not in mixedCase
+Parameter ValuationRangeRegistry.bounds(bytes32,uint256)._bandPct (contracts/ValuationRangeRegistry.sol#54) is not in mixedCase
+Parameter ValuationRangeRegistry.contextOf(address,bytes32,uint256)._appraiser (contracts/ValuationRangeRegistry.sol#63) is not in mixedCase
+Parameter ValuationRangeRegistry.contextOf(address,bytes32,uint256)._propertyId (contracts/ValuationRangeRegistry.sol#63) is not in mixedCase
+Parameter ValuationRangeRegistry.contextOf(address,bytes32,uint256)._bandPct (contracts/ValuationRangeRegistry.sol#63) is not in mixedCase
+Parameter ValuationRangeRegistry.attestRange(bytes32,uint256,uint256,uint256[2],uint256[2][2],uint256[2])._propertyId (contracts/ValuationRangeRegistry.sol#68) is not in mixedCase
+Parameter ValuationRangeRegistry.attestRange(bytes32,uint256,uint256,uint256[2],uint256[2][2],uint256[2])._bandPct (contracts/ValuationRangeRegistry.sol#69) is not in mixedCase
+Parameter ValuationRangeRegistry.attestRange(bytes32,uint256,uint256,uint256[2],uint256[2][2],uint256[2])._commitment (contracts/ValuationRangeRegistry.sol#70) is not in mixedCase
+Parameter ValuationRangeRegistry.attestRange(bytes32,uint256,uint256,uint256[2],uint256[2][2],uint256[2])._a (contracts/ValuationRangeRegistry.sol#71) is not in mixedCase
+Parameter ValuationRangeRegistry.attestRange(bytes32,uint256,uint256,uint256[2],uint256[2][2],uint256[2])._b (contracts/ValuationRangeRegistry.sol#72) is not in mixedCase
+Parameter ValuationRangeRegistry.attestRange(bytes32,uint256,uint256,uint256[2],uint256[2][2],uint256[2])._c (contracts/ValuationRangeRegistry.sol#73) is not in mixedCase
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#conformance-to-solidity-naming-conventions
+. analyzed (12 contracts with 102 detectors), 102 result(s) found

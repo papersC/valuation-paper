@@ -6,3 +6,5 @@ scipy==1.15.3
 scikit-learn==1.7.2
 xgboost==3.2.0
 matplotlib==3.10.9
+dp-accounting==0.7.0
+cryptography==50.0.1

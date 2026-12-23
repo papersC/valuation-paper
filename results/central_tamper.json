@@ -1,0 +1,16 @@
+{
+ "clean": {
+  "audit_passes": true
+ },
+ "edit_record_only": {
+  "audit_passes": false
+ },
+ "edit_and_rebuild_log": {
+  "audit_passes": false,
+  "matches_kept_head": false
+ },
+ "delete_and_rebuild_log": {
+  "audit_passes": true,
+  "matches_kept_head": false
+ }
+}

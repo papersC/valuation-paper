@@ -1,0 +1,27 @@
+{
+  "name": "vdl-valuation-contracts",
+  "version": "2.0.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "coverage": "hardhat coverage",
+    "gas": "hardhat run scripts/gas.js",
+    "zk": "scripts/setup_zk.sh"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-chai-matchers": "2.0.8",
+    "@nomicfoundation/hardhat-ethers": "3.0.8",
+    "@nomicfoundation/hardhat-network-helpers": "1.0.12",
+    "@openzeppelin/contracts": "4.9.6",
+    "chai": "4.5.0",
+    "circomlib": "2.0.5",
+    "circomlibjs": "0.1.7",
+    "ethers": "6.13.4",
+    "hardhat": "2.22.17",
+    "pg": "^8.13.1",
+    "snarkjs": "0.7.5",
+    "solidity-coverage": "0.8.14"
+  }
+}

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.19;
 
+import "@openzeppelin/contracts/security/ReentrancyGuard.sol";
 import "./AccessControl.sol";
 import "./IncentiveToken.sol";
 
@@ -9,15 +10,21 @@ import "./IncentiveToken.sol";
  * @notice Core contract for the blockchain-based property valuation data sharing framework.
  * @dev Implements data submission with quality validation, compliance verification,
  *      attribute-based access control, and token-based incentive distribution.
+ *
+ *      Role of the quality score: the score RANKS accepted records. It does not
+ *      decide whether a valuation is accurate. Acceptance is decided by the
+ *      validity checks and by a plausibility floor (MIN_QUALITY_SCORE), which
+ *      only rejects a submission that deviates by more than 50% from the prior
+ *      median and carries no recent inspection. The floor is not a fraud filter.
  */
-contract ValuationDataLedger {
+contract ValuationDataLedger is ReentrancyGuard {
     // ============================================================
     //                        DATA STRUCTURES
     // ============================================================
 
     /// @notice Represents a unique property on the ledger
     struct Property {
-        bytes32 propertyId;          // keccak256(geoCoords, parcelId, jurisdictionCode)
+        bytes32 propertyId;          // keccak256(abi.encode(lat, lon, parcelId, jurisdictionCode))
         string parcelIdentifier;
         string jurisdictionCode;
         int256 latitude;             // scaled by 1e6
@@ -58,16 +65,19 @@ contract ValuationDataLedger {
     //                        STATE VARIABLES
     // ============================================================
 
-    address public admin;
-    VDLAccessControl public accessControl;
-    VDLIncentiveToken public incentiveToken;
+    address public immutable admin;
+    VDLAccessControl public immutable accessControl;
+    VDLIncentiveToken public immutable incentiveToken;
 
     uint256 public recordCount;
     uint256 public predictionCount;
     uint256 public propertyCount;
 
-    // Quality thresholds
+    // Plausibility floor and deviation band (see the contract-level note)
     uint8 public constant MIN_QUALITY_SCORE = 60;
+    // Upper bound on a valuation (10 trillion USD in cents). Without it, one absurd first
+    // record would make the deviation arithmetic of every later submission overflow.
+    uint256 public constant MAX_VALUATION = 1e15;
     uint256 public constant MAX_VALUATION_DEVIATION = 50; // 50% max deviation from median
 
     mapping(bytes32 => Property) public properties;
@@ -91,6 +101,7 @@ contract ValuationDataLedger {
     event AIPredictionAnchored(uint256 indexed predictionId, bytes32 indexed propertyId, uint256 estimatedValue);
     event AppraiserCertified(address indexed appraiser);
     event AppraiserRevoked(address indexed appraiser);
+    event JurisdictionRequirementSet(string jurisdiction, uint8 requiredApproach);
     event QualityScoreAssigned(uint256 indexed recordId, uint8 score);
 
     // ============================================================
@@ -112,6 +123,7 @@ contract ValuationDataLedger {
     // ============================================================
 
     constructor(address _accessControl, address _incentiveToken) {
+        require(_accessControl != address(0) && _incentiveToken != address(0), "VDL: zero address");
         admin = msg.sender;
         accessControl = VDLAccessControl(_accessControl);
         incentiveToken = VDLIncentiveToken(_incentiveToken);
@@ -141,7 +153,7 @@ contract ValuationDataLedger {
         int256 _latitude,
         int256 _longitude
     ) external returns (bytes32) {
-        bytes32 propertyId = keccak256(abi.encodePacked(_latitude, _longitude, _parcelId, _jurisdictionCode));
+        bytes32 propertyId = keccak256(abi.encode(_latitude, _longitude, _parcelId, _jurisdictionCode));
         require(!properties[propertyId].exists, "VDL: property already registered");
 
         properties[propertyId] = Property({
@@ -174,9 +186,10 @@ contract ValuationDataLedger {
         uint8 _valuationApproach,
         uint256 _inspectionDate,
         string calldata _offChainHash
-    ) external onlyCertifiedAppraiser returns (uint256) {
+    ) external onlyCertifiedAppraiser nonReentrant returns (uint256) {
         require(properties[_propertyId].exists, "VDL: property not registered");
         require(_valuationAmount > 0, "VDL: valuation must be positive");
+        require(_valuationAmount <= MAX_VALUATION, "VDL: valuation too large");
         require(_valuationApproach >= 1 && _valuationApproach <= 3, "VDL: invalid approach");
         require(_inspectionDate <= block.timestamp, "VDL: future inspection date");
         require(bytes(_offChainHash).length > 0, "VDL: off-chain hash required");
@@ -227,7 +240,7 @@ contract ValuationDataLedger {
      * @notice Request access to a valuation record (ABAC-based)
      * @dev Implements the Access Control Contract with token payment
      */
-    function grantAccess(uint256 _recordId) external returns (bool) {
+    function grantAccess(uint256 _recordId) external nonReentrant returns (bool) {
         require(valuationRecords[_recordId].exists, "VDL: record not found");
 
         // Check ABAC permissions
@@ -296,7 +309,9 @@ contract ValuationDataLedger {
         string calldata _jurisdiction,
         uint8 _requiredApproach
     ) external onlyAdmin {
+        require(_requiredApproach <= 3, "VDL: invalid approach");
         jurisdictionRequirements[_jurisdiction] = _requiredApproach;
+        emit JurisdictionRequirementSet(_jurisdiction, _requiredApproach);
     }
 
     // ============================================================
@@ -416,21 +431,16 @@ contract ValuationDataLedger {
     function _calculateAccessCost(uint256 _recordId) internal view returns (uint256) {
         ValuationRecord memory record = valuationRecords[_recordId];
 
-        uint256 baseCost = 5 * 1e18; // 5 tokens base
-
-        // Recency premium: newer data costs more
+        // Premiums in percent. They are multiplied first and divided once.
+        uint256 recencyPct = 100;
         uint256 age = block.timestamp - record.submittedAt;
         if (age < 30 days) {
-            baseCost = baseCost * 150 / 100; // 50% premium
+            recencyPct = 150; // 50% premium
         } else if (age < 90 days) {
-            baseCost = baseCost * 125 / 100; // 25% premium
+            recencyPct = 125; // 25% premium
         }
+        uint256 qualityPct = record.qualityScore > 85 ? 120 : 100; // 20% premium
 
-        // Quality premium
-        if (record.qualityScore > 85) {
-            baseCost = baseCost * 120 / 100; // 20% premium
-        }
-
-        return baseCost;
+        return (5 * 1e18 * recencyPct * qualityPct) / 10_000; // 5 tokens base
     }
 }
