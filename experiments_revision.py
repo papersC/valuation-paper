@@ -283,6 +283,7 @@ class Mitigation:
     escrow: bool = False          # accuracy-settled escrow with stake slashing
     consumer: str = "recent"      # "recent" | "quality"
     trend_ref: bool = False       # trend-adjusted reference in scoring
+    dup_keeps_fee: bool = False   # True: a linked duplicate loses the reward but still sells access (on-chain variant)
     dup_link: bool = False        # near-duplicate (<1 % of reference, prior record <90 d)
                                   # is stored as a confirmation: no mint, no access revenue
     copier_noise: float = 0.01    # noise a copying agent adds to the reference value
@@ -354,7 +355,7 @@ def incentive_run(seed, pricing=Pricing(), mit=Mitigation(), months=12, P=3000,
         conf = False
         if mit.dup_link and ref is not None and any(t - c[0] < 90 for c in ch) \
                 and abs(value / ref - 1) < 0.01:
-            conf = True; reward = 0.0
+            conf = not mit.dup_keeps_fee; reward = 0.0
         # --- mitigation rules (simulated; not in deployed Solidity) ---
         if mit.novelty_cap:
             recent = [x for x in prop_rewards[p] if t - x < 90]
@@ -477,6 +478,15 @@ def experiment_incentives():
               f"redund x{r['redundant']['tph_ratio_to_honest']['mean']:.2f} "
               f"sybil x{r['sybil']['tph_ratio_to_honest']['mean']:.2f} "
               f"collud x{r['colluder']['tph_ratio_to_honest']['mean']:.2f}")
+    return res
+
+
+def experiment_onchain_policy():
+    """The two rules implemented in CappedIncentiveToken.sol: M1b and the reward side of M4."""
+    res = {}
+    for name, noise in (("naive", 0.01), ("adaptive", 0.03)):
+        runs = [incentive_run(s, mit=Mitigation(novelty_cap=1, dup_link=True, dup_keeps_fee=True, copier_noise=noise)) for s in SEEDS[:3]]
+        res[name] = agg(runs); print("  on-chain policy", name, {b: round(res[name][b]["tph_ratio_to_honest"]["mean"], 2) for b in ("redundant", "sybil")})
     return res
 
 
@@ -705,11 +715,12 @@ def figures(R):
 if __name__ == "__main__":
     import sys
     t0 = time.time()
-    stages = sys.argv[1:] or ["scoring", "scoring_sensitivity", "incentives", "pricing_sensitivity", "settlement_sensitivity", "models"]
+    stages = sys.argv[1:] or ["scoring", "scoring_sensitivity", "incentives", "pricing_sensitivity", "settlement_sensitivity", "onchain_policy", "models"]
     R = json.loads(OUT.read_text()) if OUT.exists() and sys.argv[1:] else {}
     fns = {"scoring": experiment_scoring, "scoring_sensitivity": experiment_scoring_sensitivity,
            "incentives": experiment_incentives, "pricing_sensitivity": experiment_pricing_sensitivity,
            "settlement_sensitivity": experiment_settlement_sensitivity,
+           "onchain_policy": experiment_onchain_policy,
            "models": experiment_models}
     for st in stages:
         if st == "figures": continue

@@ -1,0 +1,44 @@
+{
+  "standard": {
+    "deployment": 674302,
+    "calls": {
+      "prior1_same_day": {
+        "gas": 414546,
+        "minted": true
+      },
+      "prior1_after_91_days": {
+        "gas": 414546,
+        "minted": true
+      },
+      "prior20_same_day": {
+        "gas": 541334,
+        "minted": true
+      },
+      "prior20_after_91_days": {
+        "gas": 541334,
+        "minted": true
+      }
+    }
+  },
+  "capped": {
+    "deployment": 1263151,
+    "calls": {
+      "prior1_same_day": {
+        "gas": 416612,
+        "minted": false
+      },
+      "prior1_after_91_days": {
+        "gas": 446673,
+        "minted": true
+      },
+      "prior20_same_day": {
+        "gas": 1125613,
+        "minted": false
+      },
+      "prior20_after_91_days": {
+        "gas": 1138345,
+        "minted": true
+      }
+    }
+  }
+}

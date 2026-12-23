@@ -1,6 +1,12 @@
 [
  {
   "impact": "Medium",
+  "confidence": "Medium",
+  "check": "divide-before-multiply",
+  "description": "CappedIncentiveToken._isDuplicate(ValuationDataLedger,bytes32,uint256) (contracts/CappedIncentiveToken.sol#62-82) performs a multiplication on the result of a division:\n\t- diff * 10_000 < DUPLICATE_BPS * median (contracts/CappedIncentiveToken.sol#81)\n\t- median = (v[n / 2 - 1] + v[n / 2]) / 2 (contracts/CappedIncentiveToken.sol#79)\n"
+ },
+ {
+  "impact": "Medium",
   "confidence": "High",
   "check": "incorrect-equality",
   "description": "VDLAccessControl.checkAccess(address,uint256) (contracts/AccessControl.sol#142-204) uses a dangerous strict equality:\n\t- p.role == Role.REGULATOR (contracts/AccessControl.sol#152)\n"
@@ -21,6 +27,12 @@
   "impact": "Medium",
   "confidence": "Medium",
   "check": "unused-return",
+  "description": "CappedIncentiveToken.mint(address,uint256) (contracts/CappedIncentiveToken.sol#43-59) ignores return value by (None,propertyId,None,value,None,None,None,None,None,None,None) = ledger.valuationRecords(recordId) (contracts/CappedIncentiveToken.sol#48)\n"
+ },
+ {
+  "impact": "Medium",
+  "confidence": "Medium",
+  "check": "unused-return",
   "description": "VDLGovernance._setWeight(address,uint256) (contracts/GovernanceContract.sol#219-228) ignores return value by _weightHistory[_member].push(key,uint224(_newWeight)) (contracts/GovernanceContract.sol#225)\n"
  },
  {
@@ -28,6 +40,18 @@
   "confidence": "Medium",
   "check": "unused-return",
   "description": "VDLGovernance._setWeight(address,uint256) (contracts/GovernanceContract.sol#219-228) ignores return value by _totalWeightHistory.push(key,uint224(totalVotingWeight)) (contracts/GovernanceContract.sol#226)\n"
+ },
+ {
+  "impact": "Medium",
+  "confidence": "Medium",
+  "check": "unused-return",
+  "description": "CappedIncentiveToken._isDuplicate(ValuationDataLedger,bytes32,uint256) (contracts/CappedIncentiveToken.sol#62-82) ignores return value by (None,None,None,amount,None,None,None,None,None,latest,None) = _ledger.valuationRecords(ids[i]) (contracts/CappedIncentiveToken.sol#70)\n"
+ },
+ {
+  "impact": "Low",
+  "confidence": "Medium",
+  "check": "calls-loop",
+  "description": "CappedIncentiveToken._isDuplicate(ValuationDataLedger,bytes32,uint256) (contracts/CappedIncentiveToken.sol#62-82) has external calls inside a loop: (None,None,None,amount,None,None,None,None,None,latest,None) = _ledger.valuationRecords(ids[i]) (contracts/CappedIncentiveToken.sol#70)\n\tCalls stack containing the loop:\n\t\tCappedIncentiveToken.mint(address,uint256)\n"
  },
  {
   "impact": "Low",
@@ -46,6 +70,12 @@
   "confidence": "Medium",
   "check": "timestamp",
   "description": "VDLAccessControl.addJurisdiction(address,string) (contracts/AccessControl.sol#107-110) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- require(bool,string)(participants[_account].isActive,ABAC: not active) (contracts/AccessControl.sol#108)\n"
+ },
+ {
+  "impact": "Low",
+  "confidence": "Medium",
+  "check": "timestamp",
+  "description": "CappedIncentiveToken._isDuplicate(ValuationDataLedger,bytes32,uint256) (contracts/CappedIncentiveToken.sol#62-82) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- block.timestamp - latest >= REWARD_WINDOW (contracts/CappedIncentiveToken.sol#78)\n"
  },
  {
   "impact": "Low",
@@ -88,6 +118,12 @@
   "confidence": "Medium",
   "check": "timestamp",
   "description": "VDLGovernance.castVote(uint256,bool) (contracts/GovernanceContract.sol#177-194) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- require(bool,string)(proposal.status == ProposalStatus.ACTIVE,Gov: not active) (contracts/GovernanceContract.sol#179)\n\t- require(bool,string)(block.timestamp <= proposal.votingDeadline,Gov: voting ended) (contracts/GovernanceContract.sol#180)\n"
+ },
+ {
+  "impact": "Low",
+  "confidence": "Medium",
+  "check": "timestamp",
+  "description": "CappedIncentiveToken.mint(address,uint256) (contracts/CappedIncentiveToken.sol#43-59) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- duplicate || (last != 0 && block.timestamp - last < REWARD_WINDOW) (contracts/CappedIncentiveToken.sol#51)\n"
  },
  {
   "impact": "Low",
@@ -285,6 +321,12 @@
   "impact": "Informational",
   "confidence": "High",
   "check": "naming-convention",
+  "description": "Parameter CappedIncentiveToken.mint(address,uint256)._to (contracts/CappedIncentiveToken.sol#43) is not in mixedCase\n"
+ },
+ {
+  "impact": "Informational",
+  "confidence": "High",
+  "check": "naming-convention",
   "description": "Parameter VDLAccessControl.isParticipantActive(address)._account (contracts/AccessControl.sol#214) is not in mixedCase\n"
  },
  {
@@ -477,6 +519,12 @@
   "impact": "Informational",
   "confidence": "High",
   "check": "naming-convention",
+  "description": "Parameter CappedIncentiveToken.mint(address,uint256)._amount (contracts/CappedIncentiveToken.sol#43) is not in mixedCase\n"
+ },
+ {
+  "impact": "Informational",
+  "confidence": "High",
+  "check": "naming-convention",
   "description": "Parameter ValuationDataLedger.registerProperty(string,string,int256,int256)._latitude (contracts/ValuationDataLedger.sol#153) is not in mixedCase\n"
  },
  {
@@ -568,6 +616,12 @@
   "confidence": "High",
   "check": "naming-convention",
   "description": "Parameter ValuationDataLedger.getPropertyValuationIds(bytes32)._propertyId (contracts/ValuationDataLedger.sol#325) is not in mixedCase\n"
+ },
+ {
+  "impact": "Informational",
+  "confidence": "High",
+  "check": "naming-convention",
+  "description": "Parameter CappedIncentiveToken.setVDLContract(address)._vdl (contracts/CappedIncentiveToken.sol#35) is not in mixedCase\n"
  },
  {
   "impact": "Informational",

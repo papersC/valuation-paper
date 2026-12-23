@@ -8,6 +8,8 @@ Experiments of the second revision (public transaction data and privacy componen
   incentive  token incentives on parcels, sales and indices from HM Land Registry
   federated  multi-round federated training, secure aggregation, record-level DP
   dp         differentially private release of regional price aggregates
+  fraud_patterns    fraud triage under five fraud patterns (King County)
+  federated_attack  federated training with one malicious institution
 
 Real:       prices, dates, property attributes, repeat-sale chains, regional indices.
 Simulated:  the valuation fraud, the appraisers and their behaviour. No public
@@ -332,6 +334,63 @@ def stage_federated(K=8, rounds=300, local=20, lr=0.05):
     res["secure_aggregation"].update(dropout2_max_error=float(np.abs(out - ok).max()), aborts_with_3_dropped=aborts, masked_vs_plain_correlation=float(np.corrcoef(up[0].astype(float), encode(V[0]).astype(np.int64).astype(float))[0, 1]))
     return res
 
+# ------------------------------------------------------------------ further fraud patterns
+PATTERNS = ("inflation 8-20%", "mild inflation 3-8%", "deflation 8-20%", "inflation with overstated area", "local ring")
+def inject_pattern(kc, name, rng):
+    """5% of the King County records become fraudulent. Returns features, reported prices, labels."""
+    n = len(kc); X = kc[KC_F].copy(); price = kc.price.values.copy(); k = int(0.05 * n); f = np.zeros(n, int)
+    if name == "local ring":                       # all fraud sits in ten random postcodes
+        z = rng.choice(np.unique(kc.zipcode), 10, replace=False); pool = np.flatnonzero(kc.zipcode.isin(z)); f[rng.choice(pool, min(k, len(pool) // 2), replace=False)] = 1
+    else: f[rng.choice(n, k, replace=False)] = 1
+    i = f == 1; u = rng.uniform(0.08, 0.20, n)
+    if name == "mild inflation 3-8%": u = rng.uniform(0.03, 0.08, n)
+    if name == "deflation 8-20%": u = -u
+    price[i] *= 1 + u[i]
+    if name == "inflation with overstated area":   # the reported floor area grows with the price
+        for c in ("sqft_living", "sqft_above"): X.loc[i, c] = X.loc[i, c] * (1 + u[i])
+    return X, price, f
+
+def triage_features(kc, X, reported, seed):
+    y = np.log(reported); oof = np.zeros(len(X)); g = kc.id.values
+    for a, b in GroupKFold(5, shuffle=True, random_state=seed).split(X, groups=g): oof[b] = np.exp(xgbfit(X.iloc[a], y[a], seed).predict(X.iloc[b]))
+    nb = pd.Series(reported).groupby(kc.zipcode.values).transform("median").values; r = (reported - oof) / oof
+    return np.column_stack([r, np.abs(reported - oof), reported / np.maximum(X.sqft_living.values, 1), (kc.condition / np.maximum(kc.age, 1)).values, (reported - nb) / nb])
+
+def stage_fraud_patterns():
+    """Same protocol as stage_fraud. 'transfer' trains the detector on the first pattern only."""
+    from sklearn.ensemble import RandomForestClassifier
+    kc = king_county(); out = {p: {"share": [], "residual": [], "matched": [], "transfer": []} for p in PATTERNS}
+    for s in SEEDS:
+        tr, te = next(GroupShuffleSplit(1, test_size=0.2, random_state=s).split(kc, groups=kc.id.values)); base = None
+        for p in PATTERNS:
+            X, rep, f = inject_pattern(kc, p, np.random.default_rng(s)); F = triage_features(kc, X, rep, s)
+            m = RandomForestClassifier(n_estimators=100, max_depth=10, random_state=s, n_jobs=2).fit(F[tr], f[tr]); base = base or m
+            o = out[p]; o["share"].append(f.mean()); o["residual"].append(roc_auc_score(f[te], F[te][:, 0])); o["matched"].append(roc_auc_score(f[te], m.predict_proba(F[te])[:, 1])); o["transfer"].append(roc_auc_score(f[te], base.predict_proba(F[te])[:, 1]))
+        print("  patterns seed", s, {p: [round(o[k][-1], 3) for k in ("residual", "matched", "transfer")] for p, o in out.items()}, flush=True)
+    return {p: {k: ms(v) for k, v in o.items()} for p, o in out.items()}
+
+# ------------------------------------------------------------------ manipulated federated updates
+def stage_federated_attack(K=8, rounds=300, local=20, lr=0.05):
+    """One of eight institutions is malicious (drawn per seed). Protocol as in stage_federated.
+    'labels': trains on prices inflated by 20%. 'reversed': sends the global model minus its honest update."""
+    from sklearn.cluster import KMeans
+    d = king_county(); z = d.groupby("zipcode")[["lat", "long"]].mean(); d["client"] = d.zipcode.map(dict(zip(z.index, KMeans(K, n_init=20, random_state=0).fit_predict(z)))); M = {}; bad = []
+    for s in SEEDS:
+        tr, te = next(GroupShuffleSplit(1, test_size=0.2, random_state=s).split(d, groups=d.id)); tr, te = d.iloc[tr], d.iloc[te]
+        Xte, _ = scale(te); yte = te.price.values; N = [scale(tr[tr.client == k]) for k in range(K)]; sz = np.array([len(x[0]) for x in N]); w = sz / sz.sum()
+        b = int(np.random.default_rng([s, 11]).integers(K)); bad.append([b, float(w[b])])
+        for attack in ("none", "labels", "reversed"):
+            for agg in ("mean", "median"):
+                g = MLP(len(SC), np.random.default_rng(s)).flat(); R = [np.random.default_rng([s, k, 7]) for k in range(K)]
+                D = [(X, y + math.log(1.2) / 0.5) if attack == "labels" and k == b else (X, y) for k, (X, y) in enumerate(N)]
+                for r in range(rounds):
+                    U = [sgd(MLP(len(SC), np.random.default_rng(s)).load(g), *D[k], local, R[k], lr).flat() for k in range(K)]
+                    if attack == "reversed": U[b] = 2 * g - U[b]
+                    g = sum(wi * u for wi, u in zip(w, U)) if agg == "mean" else np.median(U, axis=0)
+                p = inv(MLP(len(SC), np.random.default_rng(s)).load(g).predict(Xte)); M.setdefault(f"{attack}/{agg}", []).append((mape(yte, p) * 100, np.median(p / yte - 1) * 100))
+        print("  attack seed", s, b, {k: round(v[-1][0], 2) for k, v in M.items()}, flush=True)
+    return {"malicious": bad, "methods": {k: {"mape": ms([x[0] for x in v]), "per_seed": [x[0] for x in v], "median_bias": ms([x[1] for x in v])} for k, v in M.items()}}
+
 # ------------------------------------------------------------------ DP release of aggregates
 def stage_dp(reps=2000):
     """Quarterly geometric-mean price per local authority, Laplace mechanism on the mean of
@@ -346,7 +405,8 @@ def stage_dp(reps=2000):
             out[lvl]["eps"][str(e)] = {"median_error_pct": float(np.median(err)), "p95_error_pct": float(np.quantile(err, 0.95)), "worst_cell_median_pct": float(np.median(err, 1).max())}
     print("  dp", out["authority_quarter"]["eps"]); return out
 
-STAGES = {"avm": stage_avm, "fraud": stage_fraud, "scoring": stage_scoring, "incentive": stage_incentive, "federated": stage_federated, "dp": stage_dp}
+STAGES = {"avm": stage_avm, "fraud": stage_fraud, "scoring": stage_scoring, "incentive": stage_incentive, "federated": stage_federated, "dp": stage_dp,
+          "fraud_patterns": stage_fraud_patterns, "federated_attack": stage_federated_attack}
 if __name__ == "__main__":
     todo = sys.argv[1:] or list(STAGES); res = json.loads(OUT.read_text()) if OUT.exists() else {}
     for k in todo:
