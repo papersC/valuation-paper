@@ -2,6 +2,12 @@
 'npx hardhat clean --global' running (wd: /home/claude/work/newrepo)
 'npx hardhat compile --force' running (wd: /home/claude/work/newrepo)
 
+Detector: divide-before-multiply
+CappedIncentiveToken._isDuplicate(ValuationDataLedger,bytes32,uint256) (contracts/CappedIncentiveToken.sol#62-82) performs a multiplication on the result of a division:
+	- diff * 10_000 < DUPLICATE_BPS * median (contracts/CappedIncentiveToken.sol#81)
+	- median = (v[n / 2 - 1] + v[n / 2]) / 2 (contracts/CappedIncentiveToken.sol#79)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#divide-before-multiply
+
 Detector: incorrect-equality
 VDLAccessControl.checkAccess(address,uint256) (contracts/AccessControl.sol#142-204) uses a dangerous strict equality:
 	- p.role == Role.REGULATOR (contracts/AccessControl.sol#152)
@@ -12,9 +18,17 @@ VDLAccessControl.checkAccess(address,uint256) (contracts/AccessControl.sol#142-2
 Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#dangerous-strict-equalities
 
 Detector: unused-return
+CappedIncentiveToken.mint(address,uint256) (contracts/CappedIncentiveToken.sol#43-59) ignores return value by (None,propertyId,None,value,None,None,None,None,None,None,None) = ledger.valuationRecords(recordId) (contracts/CappedIncentiveToken.sol#48)
+CappedIncentiveToken._isDuplicate(ValuationDataLedger,bytes32,uint256) (contracts/CappedIncentiveToken.sol#62-82) ignores return value by (None,None,None,amount,None,None,None,None,None,latest,None) = _ledger.valuationRecords(ids[i]) (contracts/CappedIncentiveToken.sol#70)
 VDLGovernance._setWeight(address,uint256) (contracts/GovernanceContract.sol#219-228) ignores return value by _weightHistory[_member].push(key,uint224(_newWeight)) (contracts/GovernanceContract.sol#225)
 VDLGovernance._setWeight(address,uint256) (contracts/GovernanceContract.sol#219-228) ignores return value by _totalWeightHistory.push(key,uint224(totalVotingWeight)) (contracts/GovernanceContract.sol#226)
 Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#unused-return
+
+Detector: calls-loop
+CappedIncentiveToken._isDuplicate(ValuationDataLedger,bytes32,uint256) (contracts/CappedIncentiveToken.sol#62-82) has external calls inside a loop: (None,None,None,amount,None,None,None,None,None,latest,None) = _ledger.valuationRecords(ids[i]) (contracts/CappedIncentiveToken.sol#70)
+	Calls stack containing the loop:
+		CappedIncentiveToken.mint(address,uint256)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation/#calls-inside-a-loop
 
 Detector: timestamp
 VDLAccessControl.registerParticipant(address,VDLAccessControl.Role,string,string[]) (contracts/AccessControl.sol#76-95) uses timestamp for comparisons
@@ -32,6 +46,12 @@ VDLAccessControl.checkAccess(address,uint256) (contracts/AccessControl.sol#142-2
 	- policy.allowedRoles[i] == p.role (contracts/AccessControl.sol#170)
 	- j < p.authorizedJurisdictions.length (contracts/AccessControl.sol#185)
 	- keccak256(bytes)(bytes(policy.allowedJurisdictions[i_scope_0])) == keccak256(bytes)(bytes(p.authorizedJurisdictions[j])) (contracts/AccessControl.sol#186-187)
+CappedIncentiveToken.mint(address,uint256) (contracts/CappedIncentiveToken.sol#43-59) uses timestamp for comparisons
+	Dangerous comparisons:
+	- duplicate || (last != 0 && block.timestamp - last < REWARD_WINDOW) (contracts/CappedIncentiveToken.sol#51)
+CappedIncentiveToken._isDuplicate(ValuationDataLedger,bytes32,uint256) (contracts/CappedIncentiveToken.sol#62-82) uses timestamp for comparisons
+	Dangerous comparisons:
+	- block.timestamp - latest >= REWARD_WINDOW (contracts/CappedIncentiveToken.sol#78)
 VDLGovernance.addBoardMember(address,uint256,string) (contracts/GovernanceContract.sol#107-127) uses timestamp for comparisons
 	Dangerous comparisons:
 	- require(bool,string)(! boardMembers[_member].isActive,Gov: already a member) (contracts/GovernanceContract.sol#114)
@@ -96,6 +116,9 @@ Parameter VDLAccessControl.getParticipantRole(address)._account (contracts/Acces
 Parameter VDLAccessControl.isParticipantActive(address)._account (contracts/AccessControl.sol#214) is not in mixedCase
 Parameter VDLAccessControl.hasAccessed(address,uint256)._account (contracts/AccessControl.sol#218) is not in mixedCase
 Parameter VDLAccessControl.hasAccessed(address,uint256)._recordId (contracts/AccessControl.sol#218) is not in mixedCase
+Parameter CappedIncentiveToken.setVDLContract(address)._vdl (contracts/CappedIncentiveToken.sol#35) is not in mixedCase
+Parameter CappedIncentiveToken.mint(address,uint256)._to (contracts/CappedIncentiveToken.sol#43) is not in mixedCase
+Parameter CappedIncentiveToken.mint(address,uint256)._amount (contracts/CappedIncentiveToken.sol#43) is not in mixedCase
 Parameter VDLGovernance.addBoardMember(address,uint256,string)._member (contracts/GovernanceContract.sol#108) is not in mixedCase
 Parameter VDLGovernance.addBoardMember(address,uint256,string)._weight (contracts/GovernanceContract.sol#109) is not in mixedCase
 Parameter VDLGovernance.addBoardMember(address,uint256,string)._organization (contracts/GovernanceContract.sol#110) is not in mixedCase
@@ -159,4 +182,4 @@ Parameter ValuationRangeRegistry.attestRange(bytes32,uint256,uint256,uint256[2],
 Parameter ValuationRangeRegistry.attestRange(bytes32,uint256,uint256,uint256[2],uint256[2][2],uint256[2])._b (contracts/ValuationRangeRegistry.sol#72) is not in mixedCase
 Parameter ValuationRangeRegistry.attestRange(bytes32,uint256,uint256,uint256[2],uint256[2][2],uint256[2])._c (contracts/ValuationRangeRegistry.sol#73) is not in mixedCase
 Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#conformance-to-solidity-naming-conventions
-. analyzed (12 contracts with 102 detectors), 102 result(s) found
+. analyzed (17 contracts with 102 detectors), 111 result(s) found
