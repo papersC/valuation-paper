@@ -11,7 +11,7 @@ Runs, with fixed seeds, the additional analyses requested in review:
   R2  Incentive analysis of the token mechanism (mint reward + access fees, as
       implemented in ValuationDataLedger/_calculateReward/_calculateAccessCost)
       under honest, redundant (copying), Sybil and colluding behaviours, and
-      under simulated mitigation rules (NOT yet implemented in Solidity).
+      under simulated mitigation rules (two of them are also implemented in contracts/CappedIncentiveToken.sol).
   R3  Parameter-sensitivity sweeps for the scoring parameters and the
       token-pricing parameters.
   R4  Valuation-model baselines (justification of XGBoost), robustness to

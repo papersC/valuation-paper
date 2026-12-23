@@ -185,7 +185,13 @@ revision, with seeds `42–46` except where noted in the script:
    non-linear data-generating process and a 20% missing-feature setting, and
    a label-free verification filter that does not use an oracle fraud label.
 
-## Expected output
+## Expected output of the legacy script
+
+`experiments.py` is the script of the first submission. It is kept only for
+reproducibility, and its values are superseded by the revised experiments.
+In particular, the "VDL-verified" rows use known fraud labels and do not
+measure on-chain verification, and the fraud-detection AUC uses a model that
+was trained with those labels.
 
 After a clean run of `experiments.py` on Python 3.11 with the pinned
 dependencies, the relevant metrics from `results.json` are:
